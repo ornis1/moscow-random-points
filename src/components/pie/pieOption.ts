@@ -64,6 +64,8 @@ export function buildPieOption(
         selectedMode: false,
         cursor: 'pointer',
         label: { formatter: '{b}: {c}' },
+        // Короткие выноски: при длине по умолчанию на ширине 375px подписи обрезаются («ТА…»).
+        labelLine: { length: 10, length2: 8 },
         data,
       },
     ],
