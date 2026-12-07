@@ -50,6 +50,7 @@ export function buildPieOption(
     animationDurationUpdate: 400,
     tooltip: {
       trigger: 'item',
+      confine: true,
       formatter: (params) => {
         const p = Array.isArray(params) ? params[0] : params;
         const datum = p?.data as PieSectorDatum | undefined;
