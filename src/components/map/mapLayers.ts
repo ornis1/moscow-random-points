@@ -1,31 +1,30 @@
 import L from 'leaflet'
-import { HIDDEN_COLOR } from '../../domain/constants'
 import type { Okrug, OkrugId, Point } from '../../domain/types'
 
-/** Outline of a hidden okrug: darker than the fill so the border stays readable. */
-export const HIDDEN_COLOR_STROKE = '#8c8c8c'
-
 /**
- * A visible okrug is tinted with its own colour; a hidden one becomes a dense grey
- * patch with a dashed outline, so toggling a sector visibly changes the area (Q10).
+ * A visible okrug is tinted with its own colour. A hidden one keeps its colour but
+ * gets a dashed outline and an almost transparent fill, so toggling a sector
+ * visibly changes the area and every okrug stays recognisable (Q10).
+ * dashArray is always set: Leaflet setStyle merges options, so a missing value
+ * would keep the dashes after the okrug is shown again.
  */
 export function okrugBoundaryStyle(okrug: Okrug, hidden: boolean): L.PathOptions {
   return hidden
     ? {
-        color: HIDDEN_COLOR_STROKE,
-        weight: 1.5,
-        opacity: 0.9,
-        dashArray: '6 4',
-        fillColor: HIDDEN_COLOR,
-        fillOpacity: 0.75,
+        color: okrug.color,
+        weight: 3,
+        opacity: 0.6,
+        dashArray: '6 6',
+        fillColor: okrug.color,
+        fillOpacity: 0.05,
       }
     : {
         color: okrug.color,
-        weight: 2,
+        weight: 3,
         opacity: 0.9,
-        dashArray: '', // setStyle merges options: clear the hidden dashes explicitly
+        dashArray: '',
         fillColor: okrug.color,
-        fillOpacity: 0.25,
+        fillOpacity: 0.3,
       }
 }
 

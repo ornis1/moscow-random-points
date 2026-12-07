@@ -1,8 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import L from 'leaflet'
-import { HIDDEN_COLOR } from '../../domain/constants'
 import type { Okrug, OkrugId, Point } from '../../domain/types'
-import { createPointLayer, formatPopup, HIDDEN_COLOR_STROKE, okrugBoundaryStyle } from './mapLayers'
+import { createPointLayer, formatPopup, okrugBoundaryStyle } from './mapLayers'
 
 const cao: Okrug = {
   id: 'CAO',
@@ -35,11 +34,11 @@ describe('okrugBoundaryStyle', () => {
   it('visible okrug boundary uses okrug colour fill', () => {
     expect(okrugBoundaryStyle(cao, false)).toEqual({
       color: cao.color,
-      weight: 2,
+      weight: 3,
       opacity: 0.9,
       dashArray: '',
       fillColor: cao.color,
-      fillOpacity: 0.25,
+      fillOpacity: 0.3,
     })
   })
 
@@ -51,14 +50,14 @@ describe('okrugBoundaryStyle', () => {
     expect(polygon.options.dashArray).toBeFalsy()
   })
 
-  it('hidden okrug boundary uses HIDDEN_COLOR fill', () => {
+  it('hidden okrug keeps its colour: dashed outline, faint fill', () => {
     expect(okrugBoundaryStyle(cao, true)).toEqual({
-      color: HIDDEN_COLOR_STROKE,
-      weight: 1.5,
-      opacity: 0.9,
-      dashArray: '6 4',
-      fillColor: HIDDEN_COLOR,
-      fillOpacity: 0.75,
+      color: cao.color,
+      weight: 3,
+      opacity: 0.6,
+      dashArray: '6 6',
+      fillColor: cao.color,
+      fillOpacity: 0.05,
     })
   })
 })

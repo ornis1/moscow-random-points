@@ -1,13 +1,13 @@
 import type { EChartsOption } from 'echarts'
 import type { DistributionEntry, Okrug, OkrugId } from '../../domain/types'
-import { HIDDEN_COLOR } from '../../domain/constants'
+import { HIDDEN_OPACITY } from '../../domain/constants'
 
 /** Элемент данных сектора. `okrugId` нужен обработчику клика. */
 export interface PieSectorDatum {
   name: string
   value: number
   okrugId: OkrugId
-  itemStyle: { color: string }
+  itemStyle: { color: string; opacity: number }
 }
 
 /** «1 точка», «2 точки», «5 точек», «11 точек», «21 точка». */
@@ -24,7 +24,8 @@ export function pluralizePoints(n: number): string {
 /**
  * Опция ECharts для круговой диаграммы распределения по АО.
  * Секторы только для АО с точками (Q12), в порядке `distribution`.
- * Скрытый АО сохраняет размер сектора и становится серым (Q5).
+ * Скрытый АО сохраняет размер и цвет сектора, но становится полупрозрачным (Q5):
+ * даже когда скрыты все АО, видно, какой сектор чей.
  */
 export function buildPieOption(
   okrugs: readonly Okrug[],
@@ -41,7 +42,8 @@ export function buildPieOption(
       name: okrug.abbr,
       value: count,
       okrugId,
-      itemStyle: { color: hiddenOkrugIds.has(okrugId) ? HIDDEN_COLOR : okrug.color },
+      // opacity задаётся всегда, чтобы снова показанный сектор не унаследовал прозрачность
+      itemStyle: { color: okrug.color, opacity: hiddenOkrugIds.has(okrugId) ? HIDDEN_OPACITY : 1 },
     })
   }
 
@@ -64,9 +66,10 @@ export function buildPieOption(
         type: 'pie',
         selectedMode: false,
         cursor: 'pointer',
-        label: { formatter: '{b}: {c}' },
+        // opacity: 1 — подписи скрытых секторов не наследуют их прозрачность и остаются читаемыми.
+        label: { formatter: '{b}: {c}', opacity: 1 },
         // Короткие выноски: при длине по умолчанию на ширине 375px подписи обрезаются («ТА…»).
-        labelLine: { length: 10, length2: 8 },
+        labelLine: { length: 10, length2: 8, lineStyle: { opacity: 1 } },
         data,
       },
     ],

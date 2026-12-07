@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest'
 import type { DistributionEntry, Okrug, OkrugId } from '../../domain/types'
-import { HIDDEN_COLOR } from '../../domain/constants'
+import { HIDDEN_OPACITY } from '../../domain/constants'
 import { buildPieOption, pluralizePoints, type PieSectorDatum } from './pieOption'
 
 function okrug(id: OkrugId, abbr: string, name: string, color: string): Okrug {
@@ -24,7 +24,8 @@ const DISTRIBUTION: DistributionEntry[] = [
 interface PieSeries {
   type: string
   selectedMode: unknown
-  label: { formatter: unknown }
+  label: { formatter: unknown; opacity?: number }
+  labelLine: { lineStyle?: { opacity?: number } }
   data: PieSectorDatum[]
 }
 
@@ -57,6 +58,12 @@ describe('buildPieOption', () => {
     expect(series.label.formatter).toBe('{b}: {c}')
   })
 
+  it('labels stay readable for translucent hidden sectors', () => {
+    const series = onlySeries(buildPieOption(OKRUGS, DISTRIBUTION, new Set<OkrugId>(['SAO'])))
+    expect(series.label.opacity).toBe(1)
+    expect(series.labelLine.lineStyle?.opacity).toBe(1)
+  })
+
   it('one sector per non-empty okrug, catalog order', () => {
     const { data } = onlySeries(buildPieOption(OKRUGS, DISTRIBUTION, new Set()))
     expect(data.map((d) => [d.name, d.value])).toEqual([
@@ -73,13 +80,14 @@ describe('buildPieOption', () => {
     expect(data.find((d) => d.name === 'ЗелАО')).toBeUndefined()
   })
 
-  it('hidden okrug keeps its value but turns grey', () => {
+  it('hidden okrug keeps its value and colour but turns translucent', () => {
     const { data } = onlySeries(buildPieOption(OKRUGS, DISTRIBUTION, new Set<OkrugId>(['SAO'])))
     const sao = data.find((d) => d.okrugId === 'SAO')!
     expect(sao.value).toBe(50)
-    expect(sao.itemStyle.color).toBe(HIDDEN_COLOR)
+    expect(sao.itemStyle).toEqual({ color: '#222222', opacity: HIDDEN_OPACITY })
     const cao = data.find((d) => d.okrugId === 'CAO')!
-    expect(cao.itemStyle.color).toBe('#111111')
+    // opacity is explicit so a re-shown sector never inherits the translucent value
+    expect(cao.itemStyle).toEqual({ color: '#111111', opacity: 1 })
   })
 
   it('sector carries okrugId for click handling', () => {
