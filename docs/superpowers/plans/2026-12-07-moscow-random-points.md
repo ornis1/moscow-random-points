@@ -20,6 +20,7 @@
 - Координаты: в GeoJSON и полигонах порядок `[lng, lat]`; в типе `Point` поля именованные (`lat`, `lng`); Leaflet принимает `[lat, lng]`.
 - Без Pinia, без бэкенда, без API-ключей. Vite `base: './'` (работает на Pages под любым именем репо).
 - Термины в коде следуют глоссарию: `Point`, `Sample` (выборка), `Distribution`, `hiddenOkrugIds`.
+- (По итогам Task 1) Глобалов Vitest нет — в тестах `import { describe, it, expect, vi } from 'vitest'`. Включены `strict`, `noUnusedLocals`, `noUnusedParameters`; тесты тоже проходят тайпчек. Проверка типов — `npx vue-tsc -b`. Импорт `../data/moscow-okrugs.geo.json` типизируется.
 
 ## Review Focus
 
