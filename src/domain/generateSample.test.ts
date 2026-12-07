@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { generateSample } from './generateSample'
 import { findOkrug, pointInPolygon } from './geometry'
 import { squareOkrugs } from './__fixtures__/squareOkrugs'
-import type { PolygonRings, Rng } from './types'
+import type { Okrug, PolygonRings, Rng } from './types'
 
 /** Простой LCG (Numerical Recipes) → [0, 1). */
 const lcg = (seed: number): Rng => {
@@ -46,9 +46,36 @@ describe('generateSample', () => {
   })
 
   it('throws when attempts run out', () => {
-    // rng 0.7 → (1.4, 2.8): строго внутри дыры ZAO, ни в одном округе.
-    // 0.75 из плана даёт (1.5, 3) — ровно на ребре дыры, где ray casting
-    // относит точку к ZAO, поэтому граница здесь не используется.
-    expect(() => generateSample(squareOkrugs, 1, () => 0.7)).toThrow('не удалось набрать точки')
+    // Постоянный rng всегда даёт одну и ту же точку; при rng ≈ 1 прореживание
+    // по широте отбрасывает её каждый раз, и генератор должен остановиться.
+    expect(() => generateSample(squareOkrugs, 1, () => 0.999999)).toThrow(
+      'не удалось набрать точки',
+    )
+  })
+
+  it('shares follow okrug areas', () => {
+    // CAO 1, SAO 1, ZAO 3 квадратных градуса у экватора → 0.2 / 0.2 / 0.6
+    const sample = generateSample(squareOkrugs, 50_000, lcg(7))
+    const share = (id: string) => sample.filter((p) => p.okrugId === id).length / sample.length
+    expect(share('CAO')).toBeCloseTo(0.2, 2)
+    expect(share('SAO')).toBeCloseTo(0.2, 2)
+    expect(share('ZAO')).toBeCloseTo(0.6, 2)
+  })
+
+  it('is uniform on the sphere, not in degrees', () => {
+    // Два квадрата 1°×1°: у экватора и на 60° с.ш. Площадь на сфере ∝ cos φ,
+    // поэтому северный получает cos 60.5° / (cos 0.5° + cos 60.5°) ≈ 0.33 точек,
+    // а равномерная выборка по градусам дала бы 0.5.
+    const equator = { ...squareOkrugs[0], polygons: [[[[0, 0], [1, 0], [1, 1], [0, 1], [0, 0]]]] } as Okrug
+    const north = {
+      ...squareOkrugs[1],
+      polygons: [[[[0, 60], [1, 60], [1, 61], [0, 61], [0, 60]]]],
+      bbox: [0, 60, 1, 61],
+    } as Okrug
+    const sample = generateSample([equator, north], 40_000, lcg(11))
+    const northShare = sample.filter((p) => p.okrugId === north.id).length / sample.length
+    const rad = Math.PI / 180
+    const expected = Math.cos(60.5 * rad) / (Math.cos(0.5 * rad) + Math.cos(60.5 * rad))
+    expect(Math.abs(northShare - expected)).toBeLessThan(0.01)
   })
 })
